@@ -33,7 +33,19 @@ jobs:
           pio run -e ultra
           mkdir -p ../dist
           cp .pio/build/ultra/firmware.bin ../dist/ChatGPT-Ultra.bin
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          data = Path("../dist/ChatGPT-Ultra.bin").read_bytes()
+          digest = ",".join(map(str, hashlib.sha256(data).digest()))
+          Path("include/ultra_image.h").write_text(
+              f"constexpr size_t IMAGE_LENGTH = {len(data)};\n"
+              f"constexpr uint8_t IMAGE_HASH[] = {{{digest}}};\n")
+          PY
+          pio run -e ultra-install
+          cp .pio/build/ultra-install/firmware.bin ../dist/Ultra-Install.bin
           cd ../dist
+          test "$(stat -c %s Ultra-Install.bin)" -lt 524288
           test "$(stat -c %s ChatGPT-Ultra.bin)" -lt 1044464
           wc -c *.bin
           sha256sum *.bin | tee SHA256SUMS
