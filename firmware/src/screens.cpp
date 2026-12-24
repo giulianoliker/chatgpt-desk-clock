@@ -1005,6 +1005,10 @@ static void animate(const Model &m, const View &v, uint32_t tick, bool hat) {
     }
 }
 
+#ifdef CHATGPT_ULTRA
+#include "usageface.h"
+#endif
+
 void screensUpdate(const Model &m, uint32_t now, const LocalTime &lt, time_t epoch, const NetInfo &net, bool frame,
                    uint32_t tick) {
     View v = m.view(now, lt);
@@ -1030,6 +1034,13 @@ void screensUpdate(const Model &m, uint32_t now, const LocalTime &lt, time_t epo
         drawPair(now);
         return;
     }
+#ifdef CHATGPT_ULTRA
+    bool entering = firstDraw || lastScreen == Screen::FirstSetup;
+    firstDraw = false;
+    lastScreen = Screen::Clock;
+    usageface::draw(m, now, epoch, net.connected, entering);
+    return;
+#endif
     // Wi-Fi lost after the time is known: Claude's state is stale -> grey clock with a "no Wi-Fi" card.
     static uint32_t lastOnline = 0;
     if (net.connected || !lt.synced) lastOnline = now;

@@ -27,6 +27,12 @@ jobs:
         working-directory: firmware
         run: pio run -e clock
 
+      - name: Generate and check minimal display fonts
+        run: |
+          pip install pillow==11.3.0
+          curl -fsSL --retry 3 'https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/inter/Inter%5Bopsz,wght%5D.ttf' -o /tmp/Inter.ttf
+          test "$(git hash-object /tmp/Inter.ttf)" = "047c92f6e2212473dc436020afed689527076d44"
+          python tools/ultra_fonts.py /tmp/Inter.ttf
       - name: Build SmallTV-Ultra and verify image size
         working-directory: firmware
         run: |
