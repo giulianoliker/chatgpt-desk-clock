@@ -34,7 +34,7 @@ Use a trusted LAN. The stock clock receives the percentages and update time as a
 
 ## SmallTV-Ultra custom display
 
-The Ultra target renders remaining percentages, reset countdowns and horizontal bars on the device. Green indicates at least 50% left, yellow 20-49%, and red under 20%. At 0% there is no filled bar. Stale percentages remain visible with their age; countdowns show dashes. This dashboard replaces the activity and idle screens. Wi-Fi setup and pairing remain available.
+The Ultra target renders remaining percentages, reset countdowns and vertical bars on the device. Teal indicates at least 50% left, yellow 20-49%, and red under 20%. At 0% there is no filled bar. Stale percentages remain visible with their age; countdowns show dashes. This dashboard replaces the activity and idle screens. Wi-Fi setup and pairing remain available.
 
 For an Ultra already running this fork’s custom firmware, leave the Windows bridge running and open another PowerShell window in the codex-clock folder. On a trusted LAN, with an authenticated GitHub CLI, run the following while the pinned Actions artifact is available.
 

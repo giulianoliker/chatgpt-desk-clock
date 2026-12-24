@@ -107,7 +107,7 @@ static void handleStatus() {
     doc["fw"] = FW_VERSION;
 #ifdef CHATGPT_ULTRA
     doc["target"] = "chatgpt-ultra";
-    doc["display"] = "chatgpt-columns-v6";
+    doc["display"] = "chatgpt-columns-v8";
     doc["freeSketch"] = ESP.getFreeSketchSpace();
 #endif
     doc["ip"] = WiFi.localIP().toString();

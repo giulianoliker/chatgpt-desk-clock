@@ -11,9 +11,6 @@ from update_display import upload
 
 HOST = None
 IMAGE = Path(__file__).resolve().parent.parent / "firmware/.pio/build/ultra/firmware.bin"
-EXPECTED = "da545a5d2b5f938bb5b5031b09c146da0e9565aa0e56f27ef8318a5edc7a0a63"
-
-
 def status():
     state = json.loads(request(HOST, "/status"))
     if state.get("target") != "chatgpt-ultra" or state.get("safe"):
@@ -22,11 +19,19 @@ def status():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sha256", required=True)
+    global HOST
+    parser.add_argument("--host", type=lan_address, required=True)
+    args = parser.parse_args()
+    HOST = args.host
     image = IMAGE.read_bytes()
-    if hashlib.sha256(image).hexdigest() != EXPECTED:
+    if b"chatgpt-columns-v8" not in image:
+        raise ValueError("Missing v8 display marker")
+    if hashlib.sha256(image).hexdigest() != args.sha256.lower():
         raise ValueError("Firmware differs from the build selected for this update; stop and ask for a new check")
     state = status()
-    if state.get("display") == "chatgpt-columns-v6":
+    if state.get("display") == "chatgpt-columns-v8":
         print("This display version is already installed.")
         return
     required = ((len(image) + 4095) // 4096) * 4096 + 4096
@@ -46,7 +51,7 @@ def main():
         time.sleep(3)
         try:
             current = status()
-            if current.get("display") == "chatgpt-columns-v6":
+            if current.get("display") == "chatgpt-columns-v8":
                 print("Update verified. Allow a minute for usage readings to arrive.")
                 return
         except (OSError, ValueError, http.client.HTTPException):
@@ -55,9 +60,6 @@ def main():
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--host", type=lan_address, required=True)
-    HOST = parser.parse_args().host
     try:
         main()
     except (OSError, ValueError, http.client.HTTPException) as error:

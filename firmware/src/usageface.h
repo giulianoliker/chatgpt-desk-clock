@@ -4,7 +4,7 @@
 
 namespace usageface {
 constexpr uint16_t bg = 0x0042, muted = 0xB65C, track = 0x2988;
-constexpr uint16_t green = rgb565(0x30, 0xD8, 0x80), yellow = rgb565(0xFF, 0xD0, 0x35);
+constexpr uint16_t teal = rgb565(0x38, 0xE5, 0xC2), yellow = rgb565(0xFF, 0xD0, 0x35);
 constexpr uint16_t amber = 0xFDA4, red = 0xFA69;
 constexpr int topOffset = 24;
 
@@ -21,35 +21,33 @@ static String resetLabel(uint32_t seconds) {
 static void column(int index, const Limit &limit, bool hasLimits, bool fresh, uint32_t epoch, bool force) {
     static int previous[2] = {-2, -2};
     static String timers[2];
-    const int x = index * 120;
-    const int center = x + 60;
+    const int edge = index ? 219 : 21;
+    const int left = index ? 123 : 20;
+    const int bar = index ? 225 : 5;
+    const uint8_t align = index ? R_BASELINE : L_BASELINE;
     bool timed = epoch && limit.resetsAt;
     bool expired = timed && epoch >= limit.resetsAt;
     int remaining = hasLimits ? 100 - limit.pct : -1;
     String timer = !fresh ? "--" : expired ? "Resetting" : timed ? resetLabel(limit.resetsAt - epoch) : "Syncing";
-    if (force) text(U_LABEL, index ? "Weekly" : "5-hour", center, 78 + topOffset, TFT_WHITE, bg, C_BASELINE, false);
+    if (force) text(U_LABEL, index ? "Weekly" : "5-hour", edge, 103, TFT_WHITE, bg, align, false);
     if (force || previous[index] != remaining) {
         previous[index] = remaining;
-        tft.fillRect(x + 2, 84 + topOffset, 116, 48, bg);
+        tft.fillRect(left, 148, 97, 78, bg);
         String number = remaining < 0 ? String("--") : String(remaining);
         const uint8_t *face = remaining == 100 ? U_FULL : U_DIGITS;
-        int numberWidth = textWidth(face, number);
-        int percentWidth = remaining >= 0 ? textWidth(U_PERCENT, "%") : 0;
-        int left = center - (numberWidth + (remaining >= 0 ? percentWidth + 1 : 0)) / 2;
-        text(face, number, left, 124 + topOffset, TFT_WHITE, bg, L_BASELINE, false);
-        if (remaining >= 0) text(U_PERCENT, "%", left + numberWidth + 1, 123 + topOffset, TFT_WHITE, bg, L_BASELINE, false);
-        tft.fillSmoothRoundRect(x + 10, 139 + topOffset, 100, 8, 4, track, bg);
+        text(face, number, edge, 206, TFT_WHITE, bg, align, false);
+        tft.fillSmoothRoundRect(bar, 10, 10, 220, 5, track, bg);
         if (remaining > 0) {
-            int width = (100 * remaining + 50) / 100;
-            uint16_t ink = remaining < 20 ? red : remaining < 50 ? yellow : green;
-            if (width < 8) tft.fillRect(x + 10, 140 + topOffset, width, 6, ink);
-            else tft.fillSmoothRoundRect(x + 10, 139 + topOffset, width, 8, 4, ink, track);
+            int height = (220 * remaining + 50) / 100;
+            uint16_t ink = remaining < 20 ? red : remaining < 50 ? yellow : teal;
+            if (height < 10) tft.fillRect(bar + 2, 230 - height, 6, height, ink);
+            else tft.fillSmoothRoundRect(bar, 230 - height, 10, height, 5, ink, track);
         }
     }
     if (force || timers[index] != timer) {
         timers[index] = timer;
-        tft.fillRect(x + 2, 155 + topOffset, 116, 34, bg);
-        text(fresh && timed && !expired ? U_TIMER : U_STATUS, timer, center, 180 + topOffset, TFT_WHITE, bg, C_BASELINE, false);
+        tft.fillRect(left, 110, 97, 36, bg);
+        text(fresh && timed && !expired ? U_TIMER : U_STATUS, timer, edge, 136, TFT_WHITE, bg, align, false);
     }
 }
 
@@ -70,7 +68,7 @@ static void draw(const Model &m, uint32_t now, time_t epoch, bool online, bool f
         int brandWidth = textWidth(U_BRAND, "ChatGPT");
         int logoX = (240 - (32 + 5 + brandWidth)) / 2;
         text(U_BRAND, "ChatGPT", logoX + 37, 26 + topOffset, TFT_WHITE, bg, L_BASELINE, false);
-        tft.drawFastVLine(120, 57 + topOffset, 140, track);
+        tft.drawFastVLine(120, 85, 127, track);
     }
     if (force) {
         int logoX = (240 - (32 + 5 + textWidth(U_BRAND, "ChatGPT"))) / 2;
@@ -82,7 +80,7 @@ static void draw(const Model &m, uint32_t now, time_t epoch, bool online, bool f
     }
     if (force || status != lastStatus) {
         lastStatus = status;
-        tft.fillRect(0, 32 + topOffset, 240, 15, bg);
+        tft.fillRect(16, 32 + topOffset, 208, 15, bg);
         if (status.length()) text(U_STATUS, status, 120, 42 + topOffset, fresh || !m.hasLimits() ? muted : amber, bg, C_BASELINE, false);
     }
     uint32_t clockTime = epoch > 1600000000 ? uint32_t(epoch) : 0;
