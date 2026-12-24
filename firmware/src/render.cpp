@@ -57,6 +57,11 @@ static void chip(int x, int y, int w, int h, uint16_t c) {
 static int barX(int cx) { return (cx < 120 ? cx + lay::CHIP_SHIFT : cx - lay::CHIP_SHIFT) - lay::GAUGE_W / 2; }
 
 void drawGaugeBar(int cx, int pct, bool warn, bool stale, int pace, bool full) {
+#ifdef CHATGPT_ULTRA
+    pct = 100 - pct;
+    if (pace >= 0) pace = 100 - pace;
+    full = true;  // clear the rounded top while remaining capacity decreases
+#endif
     int x = barX(cx), bottom = lay::GAUGE_BOTTOM, h = bottom - lay::GAUGE_TOP, fh = h * pct / 100;
     uint16_t fillC = stale ? col::DIM : (warn ? col::RED : col::CLAY);
     if (full) tft.fillSmoothRoundRect(x, lay::GAUGE_TOP, lay::GAUGE_W, h, 3, col::TRACK, col::BG);
@@ -77,7 +82,12 @@ void drawGauge(int cx, const char *label, int pct, int shownPct, bool warn, bool
     uint16_t chipC = warn && !stale ? col::CHIP_WARN : col::CHIP;
     tft.fillRect(tx - lay::TIMER_HALF, lay::PCT_CHIP_Y, 2 * lay::TIMER_HALF, lay::CHIP_H, col::BG);
     chip(chx - lay::CHIP_W / 2, lay::PCT_CHIP_Y, lay::CHIP_W, lay::CHIP_H, chipC);
-    text(F_LIM, String(pct), chx, lay::PCT_BASE, warn && !stale ? col::INK : textC, chipC, C_BASELINE, false);
+#ifdef CHATGPT_ULTRA
+    String amount = stale ? String("--") : String(100 - pct);
+#else
+    String amount(pct);
+#endif
+    text(F_LIM, amount, chx, lay::PCT_BASE, warn && !stale ? col::INK : textC, chipC, C_BASELINE, false);
     tft.fillRect(tx - lay::TIMER_HALF, lay::TIMER_BASE - 13, 2 * lay::TIMER_HALF, 16, col::BG);
     if (timer && *timer) text(F_S3, timer, tx, lay::TIMER_BASE, stale ? col::DIM : col::MUTED, col::BG, C_BASELINE);  // quiet
 }

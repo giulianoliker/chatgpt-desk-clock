@@ -8,7 +8,13 @@
 #include "store.h"
 #include "wifisetup.h"
 
+#ifdef CHATGPT_ULTRA
+const char *AP_SSID = "ChatGPT-Clock";
+static const char *CLOCK_HOST = "chatgpt-clock";
+#else
 const char *AP_SSID = "Claude-Clock";
+static const char *CLOCK_HOST = "claude-clock";
+#endif
 static const IPAddress AP_IP(192, 168, 4, 1);
 static const uint32_t STA_GIVE_UP_MS = 20000;  // setup mode: stop the join attempt (and channel hopping) after this
 static const uint32_t TEST_MS = 30000;         // checking new credentials from the setup page
@@ -114,7 +120,7 @@ void netBegin() {
     WiFi.setPhyMode(WIFI_PHY_MODE_11G);
     WiFi.setSleepMode(WIFI_NONE_SLEEP);
     WiFi.setAutoReconnect(true);
-    WiFi.hostname("claude-clock");
+    WiFi.hostname(CLOCK_HOST);
     begin();
     lastBegin = millis();
     if (policy.setupMode()) enterSetup();  // fresh clock: no network known
@@ -183,7 +189,7 @@ void netTick(uint32_t now) {
             wasConnected = true;
             policy.onConnected();
             configTime(deviceTz(), "pool.ntp.org", "time.google.com");  // resync on every (re)connect
-            if (!mdnsUp && MDNS.begin("claude-clock")) { MDNS.addService("http", "tcp", 80); mdnsUp = true; }
+            if (!mdnsUp && MDNS.begin(CLOCK_HOST)) { MDNS.addService("http", "tcp", 80); mdnsUp = true; }
         }
         bool linger = (testState == TEST_OK || testState == TEST_OK_UNSAVED) && now - okAt < OK_LINGER_MS;
         bool forced = forcedUntil && int32_t(forcedUntil - now) > 0 && testState != TEST_OK && testState != TEST_OK_UNSAVED;

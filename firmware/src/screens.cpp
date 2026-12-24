@@ -135,6 +135,9 @@ static uint32_t lastAnim = 0;
 
 static void gauges(const Model &m, uint32_t now, time_t epoch) {
     bool stale = m.limitsStale(now);
+#ifdef CHATGPT_ULTRA
+    stale = stale || !m.hasLimits();
+#endif
     int a = m.hasLimits() ? m.limit5h().pct : 0, b = m.hasLimits() ? m.limit7d().pct : 0;
     // time to reset and the pace mark under/on both bars (with fresh limits and a known clock)
     bool clock = epoch > 1600000000 && !stale;
@@ -578,7 +581,12 @@ static void drawPair(uint32_t now) {
     tft.fillRoundRect(lay::CX - 90, 92, 180, 48, 8, col::CARD);
     text(F_H, code, lay::CX, 116, col::AMBER, col::CARD, MC_DATUM);
     text(F_S3, tr(T_PAIR_VALID), lay::CX, 162, col::MUTED, col::BG, MC_DATUM);
-    text(F_S3, String("claude-clock.local · ") + WiFi.localIP().toString(), lay::CX, lay::BOTTOM_BASE, col::DIM, col::BG,
+#ifdef CHATGPT_ULTRA
+    const char *pairHost = "chatgpt-clock.local · ";
+#else
+    const char *pairHost = "claude-clock.local · ";
+#endif
+    text(F_S3, String(pairHost) + WiFi.localIP().toString(), lay::CX, lay::BOTTOM_BASE, col::DIM, col::BG,
          C_BASELINE);
     (void)now;
 }

@@ -27,6 +27,22 @@ jobs:
         working-directory: firmware
         run: pio run -e clock
 
+      - name: Build SmallTV-Ultra and verify image size
+        working-directory: firmware
+        run: |
+          pio run -e ultra
+          mkdir -p ../dist
+          cp .pio/build/ultra/firmware.bin ../dist/ChatGPT-Ultra.bin
+          cd ../dist
+          test "$(stat -c %s ChatGPT-Ultra.bin)" -lt 1044464
+          wc -c *.bin
+          sha256sum *.bin | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChatGPT-Ultra
+          path: dist/
+          if-no-files-found: error
+
   host:
     strategy:
       matrix:

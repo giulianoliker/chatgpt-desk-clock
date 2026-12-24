@@ -105,6 +105,10 @@ static void handleStatus() {
     View v = mdl->view(millis(), lt);
     JsonDocument doc;
     doc["fw"] = FW_VERSION;
+#ifdef CHATGPT_ULTRA
+    doc["target"] = "chatgpt-ultra";
+    doc["freeSketch"] = ESP.getFreeSketchSpace();
+#endif
     doc["ip"] = WiFi.localIP().toString();
     doc["rssi"] = WiFi.RSSI();
     uint32_t heap = ESP.getFreeHeap();  // measured mid-request: the loop never sees this dip
