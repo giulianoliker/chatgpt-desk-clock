@@ -17,16 +17,16 @@ DIGEST = "415353796d011d63cd4a28ff9fe2f4e018a2e14408e0cec1e0753750a011a039"
 
 def status(host):
     data = json.loads(request(host, "/status"))
-    if data.get("target") != "chatgpt-ultra":
-        raise ValueError("Expected the custom ChatGPT Ultra firmware")
+    if data.get("target") != "chatgpt-ultra" or data.get("fw") != "dev":
+        raise ValueError("Expected the current Ultra development firmware")
     return data
 
 
 def verify(image, state):
     if len(image) != 709072 or hashlib.sha256(image).hexdigest() != DIGEST:
         raise ValueError("Firmware integrity check failed")
-    if state.get("safe") or not state.get("fs") or not state.get("settings"):
-        raise ValueError("Clock is in safe mode or settings storage is unavailable")
+    if state.get("safe"):
+        raise ValueError("Clock reports safe mode")
     if state.get("freeSketch", 0) < ((len(image)+4095)//4096)*4096 + 4096:
         raise ValueError("Insufficient update space")
 
