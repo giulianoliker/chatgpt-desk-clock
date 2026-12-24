@@ -1,5 +1,9 @@
 # ChatGPT Desk Clock
 
+![Illustration of the ChatGPT desk clock showing five-hour and weekly usage](docs/media/chatgpt-desk-clock.png)
+
+*Illustration of the Ultra display.*
+
 See your ChatGPT account’s **Codex five-hour and weekly usage** on a small ESP8266 weather clock. The Windows bridge reads the limits through the installed OpenAI desktop app server. It needs Python 3.10+ and a signed-in desktop app with Codex support. No Claude account or API key is required.
 
 This is an unofficial fork of [Claude Code Desk Clock by BolgarMaxym97](https://github.com/BolgarMaxym97/claude-code-desk-clock). The original project provides the firmware, hardware documentation, animations, pairing protocol and Go host. This fork adds a separate [Windows bridge](codex-clock/) for ChatGPT. The Ultra build replaces the original mascot dashboard with a dedicated usage display. The upstream clock build remains available.
