@@ -143,6 +143,7 @@ public:
     const Limit &limitShown() const { return h5_.pct >= d7_.pct ? h5_ : d7_; }
     void setAlert(bool on) { alert_ = on; }  // air-raid alert: wakes the clock (dimmed at night)
     bool limitsStale(uint32_t nowMs) const { return !hasLimits_ || nowMs - limitsRxMs_ > LIMITS_STALE_MS; }
+    uint32_t limitsAgeMs(uint32_t nowMs) const { return nowMs - limitsRxMs_; }
 
 private:
     int nightFrom_ = NIGHT_FROM_H, nightTo_ = NIGHT_TO_H;

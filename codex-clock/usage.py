@@ -7,6 +7,9 @@ import queue
 import threading
 import time
 
+# Prevent console windows flashing when the bridge runs via pythonw at sign-in.
+NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+
 
 def executable():
     resources = os.getenv("CODEX_ELECTRON_RESOURCES_PATH")
@@ -15,7 +18,7 @@ def executable():
     location = subprocess.check_output([
         "powershell.exe", "-NoProfile", "-Command",
         "(Get-AppxPackage -Name OpenAI.Codex).InstallLocation"
-    ], text=True, timeout=10).strip()
+    ], text=True, timeout=10, creationflags=NO_WINDOW).strip()
     if not location:
         raise ValueError("OpenAI.Codex package unavailable")
     return str(Path(location) / "app" / "resources" / "codex.exe")
@@ -40,7 +43,7 @@ def gauges(result):
 def read_limits():
     with subprocess.Popen([executable(), "app-server"], stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                          text=True, encoding="utf8") as proc:
+                          text=True, encoding="utf8", creationflags=NO_WINDOW) as proc:
         inbox = queue.Queue()
 
         def receive():

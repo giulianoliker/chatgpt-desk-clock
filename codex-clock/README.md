@@ -23,3 +23,9 @@ Optional activity mode reads new entries from the 20 most recently modified loca
 - If account reading fails, open the desktop app, check the active account and confirm it shows both usage windows. The bundled interface can change with desktop updates.
 - If pairing fails, check the clock's /status page, firmware and LAN address. Restart the bridge to obtain a new pairing code. Do not share pairing codes, tokens or account logs in issues.
 - Keep the terminal open during use. The bridge installs no background service.
+
+## Windows sign-in startup
+
+For a local Ultra, run `python auto_bridge.py --setup --host CLOCK_IP` once in this folder, replacing `CLOCK_IP` with its private IPv4 address, and enter the code on the clock. Setup protects the pairing token with Windows DPAPI for the signed-in user in `%LOCALAPPDATA%\ChatGPTDeskClock\pairing.bin`, saves the address in the same folder, and creates a `ChatGPT Desk Clock Bridge` Task Scheduler task. Stop any manually started bridge, then run `schtasks /Run /TN "ChatGPT Desk Clock Bridge"` to start the task immediately. It will also run at Windows sign-in.
+
+The background task checks the clock every 30 seconds while disconnected, stopping after 5 minutes with a Windows notification. To retry manually, run `schtasks /Run /TN "ChatGPT Desk Clock Bridge"`. If the clock's pairing changes, repeat setup. Account-reading errors are retried once a minute and do not imply the clock is offline. The task uses the private LAN and the device API's existing HTTP pairing protocol.

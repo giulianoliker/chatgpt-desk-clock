@@ -1,5 +1,5 @@
-// Settings page on the clock (http://claude-clock.local/): language, sleep hours, brightness, clock face, weather,
-// alerts and the idle animation. A browser gets the same token as a computer by typing the code shown on the clock
+// Settings page on the clock: language, sleep hours, brightness, clock face and weather. A browser gets the same
+// token as a computer by typing the code shown on the clock
 // screen (POST /api/pair), keeps it in localStorage and calls the token-protected /api endpoints like claude-clock.
 #include "webui.h"
 #include <ArduinoJson.h>
@@ -24,13 +24,9 @@ input[type=range]{padding:0}input[type=checkbox]{width:auto}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
 button{padding:10px 14px;border:1px solid #3A322A;border-radius:10px;background:#2A241E;color:#FFE8B0;font:600 15px inherit;cursor:pointer}
 button.go{background:#D84000;border-color:#D84000;color:#fff}button.w{width:100%;margin-top:10px}
-.seg{display:flex;gap:6px;flex-wrap:wrap}.seg label,.chip{margin:0;padding:8px 12px;border:1px solid #3A322A;border-radius:10px;color:#A8987C;cursor:pointer;font-size:14px}
-.seg input,.chip input{display:none}.seg label:has(input:checked),.chip:has(input:checked){border-color:#D84000;color:#FFE8B0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg label{margin:0;padding:8px 12px;border:1px solid #3A322A;border-radius:10px;color:#A8987C;cursor:pointer;font-size:14px}
+.seg input{display:none}.seg label:has(input:checked){border-color:#D84000;color:#FFE8B0}
 .m{color:#A8987C;font-size:13px;margin-top:6px}#msg{position:sticky;top:0;min-height:22px;padding:6px 0;background:#141210;z-index:2}
-.lst{max-height:360px;overflow:auto;border:1px solid #3A322A;border-radius:10px;margin-top:10px}
-.it{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #2A241E;cursor:pointer}.it:first-child{border-top:0}
-.it em{color:#A8987C;font-size:12px;font-style:normal;margin-left:auto}.it .pl{color:#D84000;font-weight:700}.it.on{background:#24180A}
-.st{color:#584A36;font-size:18px;padding:0 2px}.st.on{color:#F0A000}
 .ok{color:#50C020}.bad{color:#E84030}.hide{display:none}a{color:#F0A000}</style></head>
 <body><main><h1>Claude Clock<span class="seg"><label><input type="radio" name="ul" value="en" onchange="ui(this.value)"><span>EN</span></label>
 <label><input type="radio" name="ul" value="uk" onchange="ui(this.value)"><span>УКР</span></label></span></h1>
@@ -39,20 +35,6 @@ button.go{background:#D84000;border-color:#D84000;color:#fff}button.w{width:100%
 <label data-t="code"></label><div class="row"><input id="code" maxlength="6" autocomplete="off" style="text-transform:uppercase">
 <button onclick="pair()" data-t="connect"></button></div></div></section>
 <section id="set" class="hide">
-<h2><span data-t="anim"></span><span class="now" id="pinNow"></span></h2><div class="c">
-<div class="seg"><label><input type="radio" name="mode" value="0" onchange="saveAnim()"><span data-t="mRandom"></span></label>
-<label><input type="radio" name="mode" value="1" onchange="saveAnim()"><span id="mFav"></span></label></div>
-<label data-t="groups"></label><div class="seg" id="groups"></div>
-<label data-t="freq"></label><div class="seg"><label><input type="radio" name="freq" value="0" onchange="saveAnim()"><span data-t="calm"></span></label>
-<label><input type="radio" name="freq" value="1" onchange="saveAnim()"><span data-t="normal"></span></label>
-<label><input type="radio" name="freq" value="2" onchange="saveAnim()"><span data-t="lively"></span></label></div>
-<label data-t="pick"></label><input id="q" oninput="list()" autocomplete="off">
-<div class="lst" id="lst"></div><div class="m" data-t="listHint"></div>
-<label data-t="keep"></label><div class="row"><select id="dur"><option value="0" data-t="always"></option><option value="m" data-t="minutes"></option>
-<option value="h" data-t="hours"></option></select><input id="n" type="number" min="1" max="720" value="30"></div>
-<button class="go w" onclick="pin()" id="pinBtn"></button>
-<div class="row" style="margin-top:8px"><button onclick="playAll()" data-t="all"></button><button onclick="unpin()" data-t="unpin"></button></div>
-<button class="w" onclick="reset()" data-t="reset"></button></div>
 <h2 data-t="screen"></h2><div class="c"><label data-t="lang"></label><div class="seg">
 <label><input type="radio" name="lang" value="en"><span>English</span></label><label><input type="radio" name="lang" value="uk"><span>Українська</span></label></div>
 <label data-t="face"></label><div class="seg" id="faces"></div>
@@ -64,16 +46,8 @@ button.go{background:#D84000;border-color:#D84000;color:#fff}button.w{width:100%
 <h2 data-t="weather"></h2><div class="c"><label data-t="key"></label><input id="owm" maxlength="32" autocomplete="off">
 <div class="m" id="owmNow"></div><label data-t="city"></label><div class="row"><input id="city" autocomplete="off"><button onclick="geo()" data-t="find"></button></div>
 <div class="m" id="locNow"></div><button class="go w" onclick="saveWx()" data-t="save"></button></div>
-<h2 data-t="alerts"></h2><div class="c"><select id="region"></select>
-<label data-t="atok"></label><input id="atok" maxlength="64" autocomplete="off"><div class="m" id="atokNow"></div>
-<div class="m" data-t="alertsHint"></div><button class="go w" onclick="saveAl()" data-t="save"></button></div>
 <p class="m" id="foot"></p></section></main>
 <script>
-const R=['м. Київ','Київська область','Вінницька область','Волинська область','Дніпропетровська область','Донецька область','Житомирська область',
-'Закарпатська область','Запорізька область','Івано-Франківська область','Кіровоградська область','Луганська область','Львівська область',
-'Миколаївська область','Одеська область','Полтавська область','Рівненська область','Сумська область','Тернопільська область',
-'Харківська область','Херсонська область','Хмельницька область','Черкаська область','Чернівецька область','Чернігівська область','Севастополь'];
-const KINDS=[['daily',1],['weekend',2],['rare',4],['holiday',8],['event',16]];
 const T={en:{pairIntro:'Connect this browser to the clock: press the button, the clock shows a code, type it here.',showCode:'Show code on the clock',
 code:'Code from the clock screen',connect:'Connect',anim:'Animation',mRandom:'Random',fav:'Favourites only',groups:'Groups in the random pick',
 daily:'Every day',weekend:'Weekend',rare:'Rare',holiday:'Holidays',event:'Events',freq:'How often the mascot does something',calm:'Calm',normal:'Normal',lively:'Lively',
@@ -101,7 +75,7 @@ tokSet:'Токен задано (прихований). Введи новий, �
 loc:'Місце: ',pinned:'тримається: ',until:' до ',codeShown:'Код на екрані годинника.',wrong:'Невірний код',
 locked:'Забагато невірних кодів: перезапусти годинник',notFound:'Місто не знайдено',playing:'▶ '}};
 const st=(()=>{try{return localStorage}catch(e){const m={};return{getItem:k=>m[k]??null,setItem:(k,v)=>m[k]=v,removeItem:k=>delete m[k]}}})();
-let L=st.getItem('ul')||((navigator.language||'').startsWith('uk')?'uk':'en'),tok=st.getItem('tok')||'',S={},scenes=[],A={fav:0,groups:31,freq:1,bits:[]},sel='';
+let L=st.getItem('ul')||((navigator.language||'').startsWith('uk')?'uk':'en'),tok=st.getItem('tok')||'',S={};
 const $=id=>document.getElementById(id),t=k=>T[L][k]||k;
 function ui(l){L=l;st.setItem('ul',l);document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
 document.querySelector('[name=ul][value='+l+']').checked=true;if(S.fw)fill()}
@@ -114,49 +88,21 @@ async function pair(){const r=await fetch('/api/pair',{method:'POST',body:JSON.s
 if(r.ok){tok=(await r.json()).token;st.setItem('tok',tok);show()}else msg(r.status==423?t('locked'):t('wrong'))}
 function show(){$('pair').classList.toggle('hide',!!tok);$('set').classList.toggle('hide',!tok);if(tok)load()}
 function opts(sel,list){sel.innerHTML='';list.forEach(([v,txt])=>{const o=document.createElement('option');o.value=v;o.textContent=txt;sel.appendChild(o)})}
-function parseAnim(s){const a={fav:0,groups:31,freq:1,bits:[]};if(!s)return a;const p=s.split(',');a.fav=+p[0];a.groups=+p[1];a.freq=+p[2];
-for(let i=0;i<(p[3]||'').length;i+=2){const b=parseInt(p[3].substr(i,2),16);for(let k=0;k<8;k++)if(b>>k&1)a.bits.push(i/2*8+k)}return a}
-function encAnim(a){if(!a.fav&&a.groups==31&&a.freq==1&&!a.bits.length)return'';const by=[];a.bits.forEach(i=>{by[i>>3]=(by[i>>3]||0)|1<<(i&7)});
-let h='';for(let i=0;i<by.length;i++)h+=((by[i]||0)+256).toString(16).slice(1);return(a.fav?1:0)+','+a.groups+','+a.freq+','+h}
-async function load(){try{S=await api('/api/settings');scenes=await api('/api/scenes');A=parseAnim(S.anim);fill()}catch(e){if(e.message!='token')msg(t('err')+e.message)}}
-const nm=n=>{const s=scenes.find(x=>x.n==n);return s?s.t:n};
-function list(){const q=$('q').value.trim().toLowerCase(),order=KINDS.map(k=>k[0]);
-const v=scenes.filter(s=>!q||s.t.toLowerCase().includes(q)||s.n.includes(q)).sort((a,b)=>order.indexOf(a.k)-order.indexOf(b.k));
-$('lst').innerHTML='';v.forEach(s=>{const d=document.createElement('div');d.className='it'+(s.n==sel?' on':'');
-const f=A.bits.includes(s.i);d.innerHTML='<span class="st'+(f?' on':'')+'">'+(f?'★':'☆')+'</span><span></span><em></em><span class="pl">▶</span>';
-d.children[1].textContent=s.t;d.children[2].textContent=t(s.k);
-d.children[0].onclick=e=>{e.stopPropagation();A.bits=f?A.bits.filter(x=>x!=s.i):A.bits.concat(s.i);saveAnim()};
-d.onclick=()=>{sel=s.n;$('pinBtn').textContent=t('keepBtn')+s.t;list();api('/api/preview-scene?name='+encodeURIComponent(s.n),{}).then(()=>msg(t('playing')+s.t,1)).catch(e=>msg(t('err')+e.message))};
-$('lst').appendChild(d)})}
-function fill(){const g=$('groups');g.innerHTML='';KINDS.forEach(([k,b])=>{const c=scenes.filter(s=>s.k==k).length,l=document.createElement('label');l.className='chip';
-l.innerHTML='<input type="checkbox"><span></span>';l.children[1].textContent=t(k)+' '+c;l.children[0].checked=!!(A.groups&b);
-l.children[0].onchange=e=>{A.groups=e.target.checked?A.groups|b:A.groups&~b;saveAnim()};g.appendChild(l)});
-document.querySelector('[name=mode][value="'+(A.fav?1:0)+'"]').checked=true;$('mFav').textContent=t('fav')+' ('+A.bits.length+')';
-document.querySelector('[name=freq][value="'+A.freq+'"]').checked=true;
-const p=(S.pin||'').split(',');if(p[0]&&!sel)sel=p[0];$('pinBtn').textContent=t('keepBtn')+(sel?nm(sel):'—');
-$('pinNow').textContent=p[0]?t('pinned')+nm(p[0])+(+p[1]?t('until')+new Date(p[1]*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''):'';list();
-const fc=$('faces');fc.innerHTML='';t('faces').forEach((f,i)=>{const l=document.createElement('label');l.innerHTML='<input type="radio" name="face" value="'+i+'"><span></span>';
+async function load(){try{S=await api('/api/settings');fill()}catch(e){if(e.message!='token')msg(t('err')+e.message)}}
+function fill(){const fc=$('faces');fc.innerHTML='';t('faces').forEach((f,i)=>{const l=document.createElement('label');l.innerHTML='<input type="radio" name="face" value="'+i+'"><span></span>';
 l.children[1].textContent=f;fc.appendChild(l)});document.querySelector('[name=face][value="'+S.face+'"]').checked=true;
 const h=[...Array(24).keys()].map(i=>[i,(i<10?'0':'')+i+':00']);opts($('nf'),h);opts($('nt'),h);
 const nn=(S.night||'23-7').split('-');$('never').checked=S.night=='off';$('nf').value=S.night=='off'?23:nn[0];$('nt').value=S.night=='off'?7:nn[1];
 const b=(S.bright||'80/20').split('/');$('bd').value=b[0];$('bn').value=b[1];bdv.textContent=b[0];bnv.textContent=b[1];
 document.querySelector('[name=lang][value='+S.lang+']').checked=true;
-$('owmNow').textContent=S.owm?t('keySet'):t('noKey');$('locNow').textContent=S.loc?t('loc')+S.loc:'';$('atokNow').textContent=S.atok?t('tokSet'):t('noTok');
-opts($('region'),[['',t('off')]].concat(R.map(r=>[r,r])));$('region').value=S.region||'';
+$('owmNow').textContent=S.owm?t('keySet'):t('noKey');$('locNow').textContent=S.loc?t('loc')+S.loc:'';
 $('foot').innerHTML='v'+S.fw+' · <a href="/status">status</a>'}
 async function save(b,ok){try{await api('/api/settings',b);msg(ok||t('saved'),1);await load()}catch(e){if(e.message!='token')msg(t('err')+e.message)}}
-function saveAnim(){A.fav=+document.querySelector('[name=mode]:checked').value;A.freq=+document.querySelector('[name=freq]:checked').value;save({anim:encAnim(A)})}
-function pin(){if(!sel)return;const d=$('dur').value,n=Math.max(1,+$('n').value||1);
-save({pin:sel+','+(d=='0'?0:Math.floor(Date.now()/1000)+n*(d=='m'?60:3600))})}
-function unpin(){save({pin:''})}
-function playAll(){api('/api/preview-scene?all=1',{}).then(()=>msg(t('all'),1)).catch(e=>msg(t('err')+e.message))}
-function reset(){sel='';save({anim:'',pin:''},t('resetDone'))}
 function saveScreen(){const lang=document.querySelector('[name=lang]:checked'),face=document.querySelector('[name=face]:checked');
 save({lang:lang?lang.value:'en',face:face?face.value:'0',bright:$('bd').value+'/'+$('bn').value,night:$('never').checked?'off':$('nf').value+'-'+$('nt').value})}
 async function geo(){try{const r=await api('/api/geocode?q='+encodeURIComponent($('city').value),{});$('city').value=r.name;$('city').dataset.loc=r.loc;
 $('locNow').textContent=t('loc')+r.name+' ('+r.loc+')'}catch(e){msg(e.message=='404'||e.message=='city'?t('notFound'):t('err')+e.message)}}
 function saveWx(){const b={},k=$('owm').value.trim();if(k)b.owm=k=='off'?'':k;if($('city').dataset.loc)b.loc=$('city').dataset.loc;save(b).then(()=>{$('owm').value=''})}
-function saveAl(){const b={region:$('region').value},k=$('atok').value.trim();if(k)b.atok=k=='off'?'':k;save(b).then(()=>{$('atok').value=''})}
 ui(L);show();
 </script></body></html>)HTML";
 
@@ -168,7 +114,13 @@ static bool authorized() {
 
 static void handlePage() {
     srv->sendHeader("Cache-Control", "no-store");
+#ifdef CHATGPT_ULTRA
+    String page(FPSTR(PAGE));
+    page.replace("ui(L);show();", "L='en';ui(L);show();document.querySelector('h1 .seg').style.display='none';document.querySelector('[data-t=lang]').style.display='none';document.querySelector('[name=lang]').closest('.seg').style.display='none';");
+    srv->send(200, "text/html; charset=utf-8", page);
+#else
     srv->send_P(200, "text/html; charset=utf-8", PAGE);
+#endif
 }
 
 // Current settings for the page (token only: the location is private; the weather key never leaves the clock).

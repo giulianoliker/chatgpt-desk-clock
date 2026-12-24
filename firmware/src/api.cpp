@@ -107,7 +107,7 @@ static void handleStatus() {
     doc["fw"] = FW_VERSION;
 #ifdef CHATGPT_ULTRA
     doc["target"] = "chatgpt-ultra";
-    doc["display"] = "minimal-v1";
+    doc["display"] = "chatgpt-columns-v6";
     doc["freeSketch"] = ESP.getFreeSketchSpace();
 #endif
     doc["ip"] = WiFi.localIP().toString();
@@ -218,6 +218,7 @@ static void handleInfo() {  // {"meetings": [{s, e, t, hm}]} from the computer's
         }
         infoState().onMeetings(ms, n);
     }
+#ifndef CHATGPT_ULTRA
     if (doc["alert"].is<const char *>() && *deviceRegion()) {
         String a = doc["alert"].as<const char *>();
         AlertLevel l = a == "drone" ? AlertLevel::Drone : a == "missile" ? AlertLevel::Missile
@@ -225,6 +226,7 @@ static void handleInfo() {  // {"meetings": [{s, e, t, hm}]} from the computer's
                      : a == "partial" ? AlertLevel::Partial : AlertLevel::None;
         infoState().onAlertLevel(l, now);
     }
+#endif
     ok();
 }
 
@@ -232,6 +234,12 @@ static void handleSettings() {  // {"tz": "<POSIX TZ>", "birthday": "MM-DD" | ""
     if (!authorized()) return;
     JsonDocument doc;
     if (!parseBody(doc)) return;
+#ifdef CHATGPT_ULTRA
+    if (doc["region"].is<const char *>() || doc["atok"].is<const char *>()) {
+        srv->send(400, "application/json", "{\"error\":\"unsupported\"}");
+        return;
+    }
+#endif
     if (doc["tz"].is<const char *>()) {
         if (!deviceSetTz(doc["tz"].as<const char *>())) { srv->send(400, "application/json", "{\"error\":\"tz\"}"); return; }
         netApplyTz();
@@ -283,6 +291,7 @@ static void handleSay() {
 
 // Idle scenes for the settings page / `claude-clock scene list`: [{"n":name,"t":title,"k":kind}], built as a
 // string piece by piece (no JSON document for ~90 entries). Holidays and events can be pinned too.
+#ifndef CHATGPT_ULTRA
 static void handleScenes() {
     if (!authorized()) return;
     static const char *const KIND[] = {"daily", "event", "holiday", "work", "rare", "weekend"};
@@ -307,6 +316,7 @@ static void handleScenes() {
     out += "]";
     srv->send(200, "application/json", out);
 }
+#endif
 
 void apiBegin(ESP8266WebServer &server, Model &model) {
     srv = &server;
@@ -324,18 +334,22 @@ void apiBegin(ESP8266WebServer &server, Model &model) {
         netOpenSetup(600000);
         ok();
     });
+#ifndef CHATGPT_ULTRA
     server.on("/api/preview-newyear", HTTP_POST, []() {  // show the New Year look for 2 min
         if (!authorized()) return;
         screensPreviewNewYear(120000, srv->hasArg("midnight"));
         ok();
     });
     server.on("/api/scenes", HTTP_GET, handleScenes);
+#endif
     server.on("/api/say", HTTP_POST, handleSay);
+#ifndef CHATGPT_ULTRA
     server.on("/api/preview-scene", HTTP_POST, []() {  // ?name=easter  or  ?all=1 (every idle scene in turn)
         if (!authorized()) return;
         bool ok = srv->hasArg("all") ? screensPreviewScene(nullptr) : screensPreviewScene(srv->arg("name").c_str());
         srv->send(ok ? 200 : 404, "application/json", ok ? "{\"ok\":true}" : "{\"error\":\"scene\"}");
     });
+#endif
     server.on("/api/wifi-test-fail", HTTP_POST, []() {  // test: pretend the built-in Wi-Fi password is wrong
         if (!authorized()) return;
         ok();

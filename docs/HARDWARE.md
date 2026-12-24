@@ -21,10 +21,14 @@ is different. Write down the board markings and open an issue.
 The stock firmware uses the "4M2M" layout. This firmware:
 
 - installs into the normal application slot (below 0x200000) through the regular update mechanism;
-- never formats or erases the stock data area (0x200000–0x3FA000), where the stock firmware keeps its pictures;
-- uses only 4 sectors at its very end, 0x3F6000–0x3F9FFF. They store the Wi-Fi network and the settings (token,
-  timezone, birthday) as A/B copies with CRC. Before writing, it checks that these sectors are empty or already
-  its own. If anything else is found there, nothing is written and the clock runs without saving.
+- does not format the stock data area (0x200000-0x3FA000), where the stock firmware keeps its pictures;
+- on the verified Ultra, uses only the first two data sectors, 0x200000 and 0x201000, for one combined Wi-Fi and
+  settings record. Those sectors were erased on the device; the former tail sectors contain stock data. The
+  firmware checks both sectors before writing and refuses to erase foreign data. The Ultra build does not use the
+  stock filesystem. The standard clock target keeps its existing Wi-Fi and settings pairs at 0x3F8000-0x3F9FFF
+  and 0x3F6000-0x3F7FFF respectively.
+- alternates records between each target's A/B sectors and verifies each write, so a power cut retains a previous
+  copy.
 - never touches the bootloader, EEPROM (0x3FA000) or the Wi-Fi SDK sectors.
 
 There is also a crash-loop guard: after 3 crashes in a row the clock starts in a safe mode with flash writes

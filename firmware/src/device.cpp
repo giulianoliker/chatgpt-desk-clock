@@ -14,9 +14,13 @@ static PairWindow pair;
 static uint32_t hwRandom() { return ESP.random() ^ (micros() * 2654435761u); }  // hardware RNG (+ timing jitter)
 
 static void applyLang() {
+#ifdef CHATGPT_ULTRA
+    setLang(Lang::En);
+#else
     Lang l = Lang::En;
     parseLang(cur.lang, l);
     setLang(l);
+#endif
 }
 
 void deviceBegin() {
@@ -72,12 +76,16 @@ bool deviceSetRegion(const String &r) { return setField(cur.region, r, validRegi
 static bool okNight(const std::string &v) { int a, b; return parseNight(v, a, b); }
 static bool okBright(const std::string &v) { int a, b; return parseBright(v, a, b); }
 static bool okPin(const std::string &v) {  // an existing idle scene (not a work screen) or "" (none)
+#ifdef CHATGPT_ULTRA
+    return v.empty();
+#else
     std::string n;
     uint32_t u;
     if (!parsePin(v, n, u)) return false;
     if (n.empty()) return true;
     int i = sceneIndexByName(n.c_str());
     return i >= 0 && sceneAt(i).kind != SceneKind::Work;
+#endif
 }
 bool deviceSetNight(const String &v) { return setField(cur.night, v, okNight); }
 bool deviceSetBright(const String &v) { return setField(cur.bright, v, okBright); }
@@ -108,6 +116,9 @@ void deviceSaveToday(const String &v) {
 }
 
 bool deviceSetLang(const String &code) {
+#ifdef CHATGPT_ULTRA
+    if (code != "en") return false;
+#endif
     Lang l;
     if (!parseLang(code.c_str(), l)) return false;
     cur.lang = code.c_str();

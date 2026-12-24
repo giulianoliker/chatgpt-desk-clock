@@ -28,6 +28,10 @@ static uint32_t nyPreviewUntil = 0;
 static int demoNext = -1, demoOnly = -1;  // scene preview: next index for "all", or a single scene
 
 bool screensPreviewScene(const char *name) {
+#ifdef CHATGPT_ULTRA
+    (void)name;
+    return false;
+#else
     if (name) {
         demoOnly = sceneIndexByName(name);
         if (demoOnly < 0 || sceneAt(demoOnly).kind == SceneKind::Work) { demoOnly = -1; return false; }
@@ -37,6 +41,7 @@ bool screensPreviewScene(const char *name) {
     demoOnly = -1;
     demoNext = 0;
     return true;
+#endif
 }
 static bool nyPreviewMidnight = false;
 
@@ -63,10 +68,12 @@ static uint16_t PALETTE[16] = {col::BG,      col::CLAY, col::EYE,   col::LID,   
                                col::DIM,     col::GREY_BODY, col::SLEEP_INK, col::GREEN};  // 15: season green
 
 void screensBegin() {
+#ifndef CHATGPT_ULTRA
     stage.setColorDepth(4);
     stage.createSprite(lay::CR - lay::CL, STAGE_H);
     stage.createPalette(PALETTE, 16);
     idle = IdleDirector(ESP.random());
+#endif
 }
 
 // ---------- formatting ----------

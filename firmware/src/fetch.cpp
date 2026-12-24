@@ -123,7 +123,9 @@ extern bool safeBoot;
 void fetchTick(uint32_t now) {
     // safe mode (crash loop): no outside data at all, the parsers are the riskiest code
     if (safeBoot || WiFi.status() != WL_CONNECTED || netSetupMode()) return;
+#ifndef CHATGPT_ULTRA
     if (*deviceRegion() && due(now, nextAlert)) { fetchAlert(now); return; }  // one request per loop
+#endif
     if (*deviceOwm() && *deviceLoc() && due(now, nextWx)) { fetchWeather(now); return; }
     if (*deviceOwm() && *deviceLoc() && due(now, nextFc)) fetchForecast(now);
 }
