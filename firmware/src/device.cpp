@@ -97,6 +97,8 @@ const char *deviceAnim() { return cur.anim.c_str(); }
 const char *deviceAlertsToken() { return cur.atok.c_str(); }
 void deviceNight(int &from, int &to) { if (!parseNight(cur.night, from, to)) parseNight("", from, to); }
 void deviceBright(int &day, int &night) { if (!parseBright(cur.bright, day, night)) parseBright("", day, night); }
+const char *devicePalette() { return cur.palette.c_str(); }
+bool deviceSetPalette(const String &v) { return setField(cur.palette, v, validPalette); }
 int deviceFace() { return cur.face.empty() ? 0 : cur.face[0] - '0'; }
 const char *devicePin() { return cur.pin.c_str(); }
 const char *deviceWeek() { return cur.week.c_str(); }

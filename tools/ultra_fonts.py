@@ -11,7 +11,7 @@ for name, size, weight, chars in [
     ("U_LABEL", 18, 700, "5-hourWeekly "),
     ("U_TIMER", 22, 700, "0123456789dhm "),
     ("U_BRAND", 24, 740, "ChatGPT"),
-    ("U_STATUS", 12, 600, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .<-"),
+    ("U_STATUS", 15, 600, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .<-"),
 ]:
     font = load(source, size, weight)
     def width(s):

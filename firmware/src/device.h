@@ -34,6 +34,8 @@ const char *deviceAnim();
 const char *deviceAlertsToken();
 void deviceNight(int &from, int &to);
 void deviceBright(int &day, int &night);
+const char *devicePalette();
+bool deviceSetPalette(const String &v);
 int deviceFace();
 const char *devicePin();
 // Week log of today-counters (WeekLog::encode), saved together with today.

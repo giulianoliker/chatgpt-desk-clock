@@ -18,6 +18,7 @@ std::vector<uint8_t> encodeSettingsRec(uint32_t seq, const Settings &s) {
     uint32_t until;
     if (!s.night.empty() && parseNight(s.night, x, y)) p += "night=" + s.night + "\n";
     if (!s.bright.empty() && parseBright(s.bright, x, y)) p += "bright=" + s.bright + "\n";
+    if (!s.palette.empty() && validPalette(s.palette)) p += "palette=" + s.palette + "\n";
     if (!s.face.empty() && validFace(s.face)) p += "face=" + s.face + "\n";
     if (!s.pin.empty() && parsePin(s.pin, name, until)) p += "pin=" + s.pin + "\n";
     if (!s.week.empty() && validWeek(s.week)) p += "week=" + s.week + "\n";
@@ -53,6 +54,7 @@ bool decodeSettingsRec(const uint8_t *buf, size_t n, uint32_t &seq, Settings &ou
         else if (k == "today") { int d, a, c; uint32_t b; if (parseToday(v, d, b, a, c)) s.today = v; }
         else if (k == "night") { int a, b; if (parseNight(v, a, b)) s.night = v; }
         else if (k == "bright") { int a, b; if (parseBright(v, a, b)) s.bright = v; }
+        else if (k == "palette" && validPalette(v)) s.palette = v;
         else if (k == "face" && validFace(v)) s.face = v;
         else if (k == "pin") { std::string nm; uint32_t u; if (parsePin(v, nm, u)) s.pin = v; }
         else if (k == "week" && validWeek(v)) s.week = v;
@@ -198,6 +200,10 @@ bool parseBright(const std::string &s, int &day, int &night) {
     day = int(a);
     night = int(b);
     return true;
+}
+
+bool validPalette(const std::string &s) {
+    return s.empty() || (s.size() == 18 && s.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos);
 }
 
 bool validFace(const std::string &s) { return s.empty() || (s.size() == 1 && s[0] >= '0' && s[0] <= '6'); }

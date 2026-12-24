@@ -11,6 +11,9 @@
 
 static ESP8266WebServer *srv;
 
+#ifdef CHATGPT_ULTRA
+#include "ultra_page.h"
+#else
 static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Claude Clock</title>
 <style>body{margin:0;background:#141210;color:#FFE8B0;font:16px -apple-system,system-ui,sans-serif}
@@ -105,6 +108,7 @@ $('locNow').textContent=t('loc')+r.name+' ('+r.loc+')'}catch(e){msg(e.message=='
 function saveWx(){const b={},k=$('owm').value.trim();if(k)b.owm=k=='off'?'':k;if($('city').dataset.loc)b.loc=$('city').dataset.loc;save(b).then(()=>{$('owm').value=''})}
 ui(L);show();
 </script></body></html>)HTML";
+#endif
 
 static bool authorized() {
     if (srv->header("X-Clock-Token") == deviceToken()) return true;
@@ -114,13 +118,7 @@ static bool authorized() {
 
 static void handlePage() {
     srv->sendHeader("Cache-Control", "no-store");
-#ifdef CHATGPT_ULTRA
-    String page(FPSTR(PAGE));
-    page.replace("ui(L);show();", "L='en';ui(L);show();document.querySelector('h1 .seg').style.display='none';document.querySelector('[data-t=lang]').style.display='none';document.querySelector('[name=lang]').closest('.seg').style.display='none';");
-    srv->send(200, "text/html; charset=utf-8", page);
-#else
     srv->send_P(200, "text/html; charset=utf-8", PAGE);
-#endif
 }
 
 // Current settings for the page (token only: the location is private; the weather key never leaves the clock).
@@ -141,6 +139,11 @@ static void handleGetSettings() {
     snprintf(nb, sizeof nb, "%d/%d", a, b);
     doc["bright"] = nb;
     doc["face"] = deviceFace();
+#ifdef CHATGPT_ULTRA
+    doc["palette"] = devicePalette();
+    doc["tz"] = deviceTz();
+    doc["ssid"] = WiFi.SSID();
+#endif
     doc["pin"] = devicePin();
     doc["anim"] = deviceAnim();
     // the alerts.in.ua token: only "set or not" for the page; the computer that polls the service asks ?secret=1

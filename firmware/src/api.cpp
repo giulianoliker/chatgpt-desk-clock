@@ -107,7 +107,7 @@ static void handleStatus() {
     doc["fw"] = FW_VERSION;
 #ifdef CHATGPT_ULTRA
     doc["target"] = "chatgpt-ultra";
-    doc["display"] = "chatgpt-columns-v8";
+    doc["display"] = "chatgpt-faces-v10";
     doc["freeSketch"] = ESP.getFreeSketchSpace();
 #endif
     doc["ip"] = WiFi.localIP().toString();
@@ -265,7 +265,7 @@ static void handleSettings() {  // {"tz": "<POSIX TZ>", "birthday": "MM-DD" | ""
         fetchSoon();
     }
     struct P { const char *key; bool (*set)(const String &); } prefs[] = {
-        {"night", deviceSetNight}, {"bright", deviceSetBright}, {"face", deviceSetFace}, {"pin", deviceSetPin},
+        {"night", deviceSetNight}, {"bright", deviceSetBright}, {"palette", deviceSetPalette}, {"face", deviceSetFace}, {"pin", deviceSetPin},
         {"anim", deviceSetAnim}, {"atok", deviceSetAlertsToken}};
     for (const P &f : prefs) {
         if (!doc[f.key].is<const char *>()) continue;
