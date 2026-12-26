@@ -94,6 +94,7 @@ class Info {
     void setDay(int32_t dayNum, int wday) { dayNum_ = dayNum; wday_ = wday; }  // local day number, 0 = Sunday
     void alertsOff() { hasUb_ = hasMac_ = on_ = ended_ = false; }  // region cleared: no alert, no all-clear
 
+    void clearWeather() { hasWx_=false; }
     bool hasWeather(uint32_t now) const { return hasWx_ && now - wxAt_ < WEATHER_FRESH_MS; }
     const WeatherNow &weatherNow() const { return wx_; }
     Weather weather(uint32_t now) const { return hasWeather(now) ? weatherKind(wx_) : Weather::Unknown; }

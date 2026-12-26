@@ -34,8 +34,16 @@ const char *deviceAnim();
 const char *deviceAlertsToken();
 void deviceNight(int &from, int &to);
 void deviceBright(int &day, int &night);
+bool weatherEnabled();
+const char *weatherCity();
+bool setWeatherEnabled(const String &v);
+bool setWeatherCity(const String &v);
+int deviceWeatherDelay();
+bool deviceSetWeatherDelay(const String &v);
 const char *devicePalette();
 bool deviceSetPalette(const String &v);
+uint32_t savedUsage(int &h, int &w);
+void cacheUsage(uint32_t epoch, int h, int w, bool offline);
 int deviceFace();
 const char *devicePin();
 // Week log of today-counters (WeekLog::encode), saved together with today.

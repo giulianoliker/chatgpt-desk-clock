@@ -1,8 +1,8 @@
 # ChatGPT Desk Clock
 
-![Illustration of the ChatGPT desk clock showing five-hour and weekly usage](docs/media/chatgpt-desk-clock.png)
+![Three white SmallTV-Ultra clocks showing Classic, Arcade and Weather](docs/media/chatgpt-desk-clock.png)
 
-*Illustration of the Ultra display.*
+*Classic, Arcade and Weather on the same 240 x 240 display. Illustrative render with sample readings.*
 
 See your ChatGPT account’s **Codex five-hour and weekly usage** on a small ESP8266 weather clock. The Windows bridge reads the limits through the installed OpenAI desktop app server. It needs Python 3.10+ and a signed-in desktop app with Codex support. No Claude account or API key is required.
 
@@ -32,22 +32,43 @@ This switches to Photo Album. Reserve gptusage0.jpg and gptusage1.jpg for the br
 
 Use a trusted LAN. The stock clock receives the percentages and update time as a picture over plain HTTP. Anyone with album access can see those readings. No activity events are sent in this mode.
 
-## SmallTV-Ultra custom display
+## SmallTV-Ultra v17
 
-On the Ultra, open **ChatGPT Clock → Clock face** to choose Classic or Arcade. Arcade uses oversized pixel digits and animated characters on mint, lavender and coral panels. Each allowance changes independently. Custom colours apply to both faces. Reset restores the defaults for each face. Day and night brightness have separate sliders.
+Open the clock's LAN address in a browser, pair using the code on its screen and choose **Clock face** in the dark settings page.
 
-Classic (the default) renders remaining percentages, reset countdowns and vertical bars on the device. Teal indicates at least 50% left, yellow 20-49%, and red under 20%. At 0% there is no filled bar. Stale percentages remain visible with their age; countdowns show dashes. This dashboard replaces the activity and idle screens. Wi-Fi setup and pairing remain available.
+| Face | What you see |
+| --- | --- |
+| Classic (default) | Five-hour and weekly percentages remaining, vertical bars and reset countdowns |
+| Arcade | Oversized pixel digits and two animated characters that react independently to your allowances |
+| Weather | Local time, current temperature in Celsius, animated conditions, a 24-hour outlook and the last known allowances with their age |
 
-For an Ultra already running this fork’s custom firmware, leave the Windows bridge running and open another PowerShell window in the codex-clock folder. On a trusted LAN, with an authenticated GitHub CLI, run the following while the pinned Actions artifact is available.
+Classic and Arcade change colour at 50% and 20% remaining. Pick shared colours or reset each face to its defaults. Set separate day and night brightness, sleep hours, time zone and Wi-Fi in the same page.
+
+### When the PC goes offline
+
+The Windows background bridge sends a heartbeat roughly every 30 seconds and reads usage about once a minute. A delayed account reading alone won't trigger Weather. After **2 to 60 minutes** without bridge contact (default 5), the clock switches to Weather. Contact restores the selected face. Weather stays on if selected explicitly. On startup the clock shows Weather until the bridge checks in. Periodic snapshots can be older than the last live reading.
+
+### Set up weather
+
+In **Weather**, select **Enabled**, enter an OpenWeather API key, find a city or enter latitude and longitude, then save. A green check appears after a successful weather fetch. Disabling weather keeps the settings. The clock fetches current conditions every 15 minutes and estimates the next 24-hour high and low from eight forecast samples refreshed hourly. Weather needs Wi-Fi but runs independently of Windows.
+
+**Privacy:** Use a trusted or isolated network. Local pairing, updates and OpenWeather requests use unencrypted HTTP. The weather service receives the key and location. The clock stores credentials in flash. Keep its web interface off the public internet.
+
+### Upgrade an existing custom Ultra
+
+From the repository root on Windows with Python and PlatformIO installed, run the following. This is **only for clocks already running this fork's custom firmware**. Keep the clock powered and enter its pairing code when prompted.
 
 ```powershell
 $clock = Read-Host "Clock LAN IPv4 address"
-python update_display.py $clock
+powershell -ExecutionPolicy Bypass -File .\install-v17.ps1 -ClockIP $clock
 ```
 
-Enter the code displayed on the clock. The updater checks the target, storage and SHA-256 digest, uploads only the application and verifies the display version after reboot. Keep power connected. This command is for an existing custom installation only. Never use the temporary installer for this upgrade.
+Update the [Windows bridge](codex-clock/README.md) too. For an existing scheduled task pointing to this checkout, restart it to load heartbeat support.
 
-The build steps in [.github/workflows/ci.yml](.github/workflows/ci.yml) generate the Inter glyphs with tools/ultra_fonts.py before building the ultra target. The firmware uses the same usage protocol as the original host.
+```powershell
+schtasks /End /TN "ChatGPT Desk Clock Bridge"
+schtasks /Run /TN "ChatGPT Desk Clock Bridge"
+```
 
 ## Other clocks with the upstream firmware
 

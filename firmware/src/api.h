@@ -3,4 +3,5 @@
 #include <ESP8266WebServer.h>
 #include "model.h"
 
+bool bridgeLive(uint32_t now);
 void apiBegin(ESP8266WebServer &server, Model &model);

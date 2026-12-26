@@ -140,6 +140,13 @@ static void handleGetSettings() {
     doc["bright"] = nb;
     doc["face"] = deviceFace();
 #ifdef CHATGPT_ULTRA
+    const auto &wx=fetchDiag();
+    doc["wxEnabled"]=weatherEnabled()?"1":"0";
+    doc["keyEnd"]=strlen(deviceOwm())==32 ? deviceOwm()+28 : "";
+    doc["city"]=*weatherCity()?String(weatherCity()):wx.city;
+    doc["wxCode"]=wx.wxCode;
+    doc["wxAge"]=wx.weatherAt ? int((millis()-wx.weatherAt)/60000) : -1;
+    doc["weatherDelay"] = deviceWeatherDelay();
     doc["palette"] = devicePalette();
     doc["tz"] = deviceTz();
     doc["ssid"] = WiFi.SSID();
@@ -174,22 +181,33 @@ static void handleGeocode() {
     String url = String("http://api.openweathermap.org/geo/1.0/direct?limit=1&q=") + enc + "&appid=" + deviceOwm();
     int code = http.begin(cl, url) ? http.GET() : -1;
     JsonDocument filter, doc;
+    filter[0]["country"]=true;
     filter[0]["name"] = true;
     filter[0]["lat"] = true;
     filter[0]["lon"] = true;
     filter[0]["local_names"][deviceLang()] = true;
-    if (code != 200 || deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter)) || !doc[0].is<JsonObject>()) {
-        http.end();
-        srv->send(404, "application/json", "{\"error\":\"city\"}");
+    const char *error = nullptr;
+    if (code == 401 || code == 403) error = "OpenWeather rejected the key. Check the key and activation.";
+    else if (code == 429) error = "OpenWeather request limit reached. Try later.";
+    else if (code <= 0) error = "Clock cannot reach OpenWeather. Check Wi-Fi and DNS.";
+    else if (code != 200) error = "OpenWeather lookup failed. Try later or enter coordinates.";
+    else if (deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter)))
+        error = "Unreadable OpenWeather response. Try coordinates.";
+    else if (!doc[0].is<JsonObject>()) error = "City not found. Try city and country code.";
+    else if (!doc[0]["lat"].is<double>() || !doc[0]["lon"].is<double>())
+        error = "Missing coordinates in OpenWeather response.";
+    http.end();
+    if (error) {
+        srv->send(502, "application/json", String("{\"error\":\"") + error + "\"}");
         return;
     }
-    http.end();
     JsonObject p = doc[0];
     char loc[32];
     snprintf(loc, sizeof loc, "%.2f,%.2f", p["lat"].as<double>(), p["lon"].as<double>());
     JsonDocument out;
     const char *local = p["local_names"][deviceLang()] | (const char *)nullptr;
     out["name"] = local ? local : (p["name"] | "");
+    out["country"]=p["country"] | "";
     out["loc"] = loc;
     String body;
     serializeJson(out, body);

@@ -21,6 +21,10 @@ struct Settings {
     std::string today;           // "day,busyMs,answers,commits": today-with-Claude counters (survive power loss)
     std::string night;           // sleep hours "23-7", "off" = never; empty = default 23-7
     std::string bright;          // brightness % "day/night", e.g. "80/20"; empty = default
+    uint32_t syncEpoch = 0;
+    int remaining5 = 0, remaining7 = 0;
+    std::string city, wxEnabled;
+    std::string weatherDelay;
     std::string palette; // Three RGB hex triplets, empty for face defaults
     std::string face;            // big clock style "0".."6"; empty = 0
     std::string pin;             // pinned idle scene "name,untilEpoch" (0 = always); empty = random scenes
@@ -42,6 +46,7 @@ bool parseToday(const std::string &s, int &day, uint32_t &busyMs, int &answers, 
 bool parseBirthday(const std::string &s, int &month, int &day);  // "MM-DD" or "" (off)
 bool parseNight(const std::string &s, int &from, int &to);        // "" -> 23-7, "off" -> from == to (never)
 bool parseBright(const std::string &s, int &day, int &night);     // "" -> 80/20; each 5..100
+bool validWeatherDelay(const std::string &s);
 bool validPalette(const std::string &s);
 bool validFace(const std::string &s);  // "" or "0".."6": classic, minimal, pixel, segment, flip, terminal, binary
 bool parsePin(const std::string &s, std::string &name, uint32_t &until);  // "" (none) or "name,untilEpoch"

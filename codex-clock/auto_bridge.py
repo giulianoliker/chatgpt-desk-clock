@@ -69,6 +69,52 @@ def notify(message):
         pass
 
 
+def notify_offline():
+    # The action must outlive this process. Bind it only to the fixed task,
+    # never passing URL content through to the command.
+    import winreg
+    scheme = "chatgpt-desk-clock-reconnect"
+    app = "ChatGPTDeskClock.Bridge"
+    classes = "Software\\Classes\\"
+    command = subprocess.list2cmdline([str(Path(sys.executable).with_name("pythonw.exe")),
+                                      str(Path(__file__).resolve()), "--reconnect"])
+    try:
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, classes + scheme) as key:
+            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "URL:ChatGPT Desk Clock")
+            winreg.SetValueEx(key, "URL Protocol", 0, winreg.REG_SZ, "")
+            with winreg.CreateKey(key, "shell\\open\\command") as action:
+                winreg.SetValueEx(action, "", 0, winreg.REG_SZ, command)
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, classes + "AppUserModelId\\" + app) as key:
+            winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "ChatGPT Desk Clock")
+        script = f"""
+$ErrorActionPreference = 'Stop'
+$null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime]
+$xml = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType=WindowsRuntime]::new()
+$xml.LoadXml('<toast activationType="protocol" launch="{scheme}:start">
+<visual><binding template="ToastGeneric"><text>Clock offline</text>
+<text>The bridge stopped after 5 minutes. Turn on the clock, then select Reconnect.</text>
+</binding></visual><actions><action content="Reconnect" activationType="protocol"
+arguments="{scheme}:start"/></actions></toast>')
+$toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
+$toast.Tag = 'offline'
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{app}').Show($toast)
+"""
+        subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle",
+                        "Hidden", "-Command", script], creationflags=subprocess.CREATE_NO_WINDOW,
+                       capture_output=True, timeout=15, check=True)
+    except (OSError, subprocess.SubprocessError):
+        notify("Clock unavailable for 5 minutes. Restart the bridge from Task Scheduler.")
+
+
+def reconnect():
+    # Allow the notifying task to finish before asking Windows to start it.
+    time.sleep(2)
+    result = subprocess.run(["schtasks.exe", "/Run", "/TN", TASK],
+                            creationflags=subprocess.CREATE_NO_WINDOW, capture_output=True)
+    if result.returncode:
+        notify("Could not restart the bridge. Check Task Scheduler.")
+
+
 def setup():
     lan_address(HOST)
     state = json.loads(request(HOST, "/status"))
@@ -93,8 +139,8 @@ def setup():
 
 
 def try_clock(token):
-    # Authenticated request distinguishes a reachable clock from a changed pairing.
-    request(HOST, "/api/settings", token=token)
+    # An authenticated heartbeat also works on older firmware as a no-op.
+    request(HOST, "/api/limits", {"heartbeat": True}, token)
 
 
 def run():
@@ -120,7 +166,7 @@ def run():
         now = time.monotonic()
         if not connected and now >= next_check:
             if now - disconnected_at >= DEADLINE_SECONDS:
-                notify("Clock unavailable for 5 minutes. Bridge stopped; start it again when the clock is online.")
+                notify_offline()
                 return
             try:
                 try_clock(token)
@@ -158,9 +204,12 @@ if __name__ == "__main__":
     parser.add_argument("--setup", action="store_true")
     parser.add_argument("--run", action="store_true")
     parser.add_argument("--host", type=lan_address, help="Clock private IPv4 address (required for setup)")
+    parser.add_argument("--reconnect", action="store_true")
     args = parser.parse_args()
     try:
-        if args.setup:
+        if args.reconnect:
+            reconnect()
+        elif args.setup:
             if not args.host:
                 parser.error("--setup requires --host")
             HOST = args.host

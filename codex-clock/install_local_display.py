@@ -26,12 +26,12 @@ def main():
     args = parser.parse_args()
     HOST = args.host
     image = IMAGE.read_bytes()
-    if b"chatgpt-faces-v10" not in image:
-        raise ValueError("Missing v10 display marker")
+    if b"chatgpt-faces-v17" not in image:
+        raise ValueError("Missing v17 display marker")
     if hashlib.sha256(image).hexdigest() != args.sha256.lower():
         raise ValueError("Firmware differs from the build selected for this update; stop and ask for a new check")
     state = status()
-    if state.get("display") == "chatgpt-faces-v10":
+    if state.get("display") == "chatgpt-faces-v17":
         print("This display version is already installed.")
         return
     required = ((len(image) + 4095) // 4096) * 4096 + 4096
@@ -51,7 +51,7 @@ def main():
         time.sleep(3)
         try:
             current = status()
-            if current.get("display") == "chatgpt-faces-v10":
+            if current.get("display") == "chatgpt-faces-v17":
                 print("Update verified. Allow a minute for usage readings to arrive.")
                 return
         except (OSError, ValueError, http.client.HTTPException):

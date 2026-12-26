@@ -1,5 +1,6 @@
 #include "settings.h"
 #include <cstdlib>
+#include <cstdio>
 #include "rawstore.h"
 
 const char SETTINGS_MAGIC[5] = "CCS1";
@@ -18,6 +19,14 @@ std::vector<uint8_t> encodeSettingsRec(uint32_t seq, const Settings &s) {
     uint32_t until;
     if (!s.night.empty() && parseNight(s.night, x, y)) p += "night=" + s.night + "\n";
     if (!s.bright.empty() && parseBright(s.bright, x, y)) p += "bright=" + s.bright + "\n";
+    if (s.syncEpoch) {
+        char snap[28];
+        snprintf(snap, sizeof snap, "sync=%lu,%d,%d\n", (unsigned long)s.syncEpoch, s.remaining5, s.remaining7);
+        p += snap;
+    }
+    if (!s.city.empty()) p += "city=" + s.city + "\n";
+    if (s.wxEnabled=="0") p += "wxEnabled=0\n";
+    if (validWeatherDelay(s.weatherDelay)) p += "weatherDelay=" + s.weatherDelay + "\n";
     if (!s.palette.empty() && validPalette(s.palette)) p += "palette=" + s.palette + "\n";
     if (!s.face.empty() && validFace(s.face)) p += "face=" + s.face + "\n";
     if (!s.pin.empty() && parsePin(s.pin, name, until)) p += "pin=" + s.pin + "\n";
@@ -54,6 +63,16 @@ bool decodeSettingsRec(const uint8_t *buf, size_t n, uint32_t &seq, Settings &ou
         else if (k == "today") { int d, a, c; uint32_t b; if (parseToday(v, d, b, a, c)) s.today = v; }
         else if (k == "night") { int a, b; if (parseNight(v, a, b)) s.night = v; }
         else if (k == "bright") { int a, b; if (parseBright(v, a, b)) s.bright = v; }
+        else if (k == "sync") {
+            unsigned long t;
+            unsigned h, w;
+            if (sscanf(v.c_str(), "%lu,%u,%u", &t, &h, &w)==3 && t>1600000000 && h<=100 && w<=100) {
+                s.syncEpoch=t; s.remaining5=h; s.remaining7=w;
+            }
+        }
+        else if (k == "city" && v.size()<=80) s.city=v;
+        else if (k == "wxEnabled" && v=="0") s.wxEnabled=v;
+        else if (k == "weatherDelay" && validWeatherDelay(v)) s.weatherDelay = v;
         else if (k == "palette" && validPalette(v)) s.palette = v;
         else if (k == "face" && validFace(v)) s.face = v;
         else if (k == "pin") { std::string nm; uint32_t u; if (parsePin(v, nm, u)) s.pin = v; }
@@ -200,6 +219,12 @@ bool parseBright(const std::string &s, int &day, int &night) {
     day = int(a);
     night = int(b);
     return true;
+}
+
+bool validWeatherDelay(const std::string &s) {
+    if (s.empty() || s.size()>2 || s.find_first_not_of("0123456789")!=std::string::npos) return false;
+    int minutes = atoi(s.c_str());
+    return minutes>=2 && minutes<=60;
 }
 
 bool validPalette(const std::string &s) {

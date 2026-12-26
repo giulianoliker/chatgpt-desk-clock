@@ -97,8 +97,36 @@ const char *deviceAnim() { return cur.anim.c_str(); }
 const char *deviceAlertsToken() { return cur.atok.c_str(); }
 void deviceNight(int &from, int &to) { if (!parseNight(cur.night, from, to)) parseNight("", from, to); }
 void deviceBright(int &day, int &night) { if (!parseBright(cur.bright, day, night)) parseBright("", day, night); }
+bool weatherEnabled() { return cur.wxEnabled!="0"; }
+const char *weatherCity() { return cur.city.c_str(); }
+bool setWeatherEnabled(const String &v) {
+    return (v=="0" || v=="1") && setField(cur.wxEnabled,v,validFace);
+}
+bool setWeatherCity(const String &v) {
+    return setField(cur.city,v,[](const std::string &s) {
+        return s.size()<=80 && s.find_first_of("\r\n")==std::string::npos;
+    });
+}
+int deviceWeatherDelay() { return cur.weatherDelay.empty() ? 5 : atoi(cur.weatherDelay.c_str()); }
+bool deviceSetWeatherDelay(const String &v) {
+    return !v.isEmpty() && setField(cur.weatherDelay, v, validWeatherDelay);
+}
 const char *devicePalette() { return cur.palette.c_str(); }
 bool deviceSetPalette(const String &v) { return setField(cur.palette, v, validPalette); }
+uint32_t savedUsage(int &h, int &w) {
+    h=cur.remaining5; w=cur.remaining7;
+    return cur.syncEpoch;
+}
+void cacheUsage(uint32_t epoch, int h, int w, bool offline) {
+    static uint32_t attempted = 0;
+    if (epoch<=1600000000 || epoch<=cur.syncEpoch || epoch<=attempted) return;
+    // Checkpoint occasionally, and on disconnect, never on every bridge poll.
+    if (cur.syncEpoch && epoch-cur.syncEpoch < (offline ? 300u : 21600u)) return;
+    attempted=epoch;
+    Settings next=cur;
+    next.remaining5=h; next.remaining7=w; next.syncEpoch=epoch;
+    if (storeSaveSettings(next)) cur=next;
+}
 int deviceFace() { return cur.face.empty() ? 0 : cur.face[0] - '0'; }
 const char *devicePin() { return cur.pin.c_str(); }
 const char *deviceWeek() { return cur.week.c_str(); }

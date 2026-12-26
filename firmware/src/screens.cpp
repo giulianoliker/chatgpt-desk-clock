@@ -1013,7 +1013,9 @@ static void animate(const Model &m, const View &v, uint32_t tick, bool hat) {
 }
 
 #ifdef CHATGPT_ULTRA
+#include "api.h"
 #include "usageface.h"
+#include "weatherface.h"
 #endif
 
 void screensUpdate(const Model &m, uint32_t now, const LocalTime &lt, time_t epoch, const NetInfo &net, bool frame,
@@ -1045,7 +1047,19 @@ void screensUpdate(const Model &m, uint32_t now, const LocalTime &lt, time_t epo
     bool entering = firstDraw || lastScreen == Screen::FirstSetup;
     firstDraw = false;
     lastScreen = Screen::Clock;
-    usageface::draw(m, now, epoch, net.connected, entering);
+    static bool wasWeather=false;
+    static uint32_t lastCacheCheck=0;
+    // Keep the selected face during the grace period, even if account reads fail.
+    bool live=bridgeLive(now);
+    bool useWeather=deviceFace()==2 || !live;
+    if (m.hasLimits() && lt.synced && now-lastCacheCheck>=1000) {
+        lastCacheCheck=now;
+        cacheUsage(uint32_t(epoch)-m.limitsAgeMs(now)/1000,100-m.limit5h().pct,100-m.limit7d().pct,!live);
+    }
+    entering=entering || useWeather!=wasWeather;
+    wasWeather=useWeather;
+    if(useWeather) weatherface::draw(m,lt,now,epoch,net.connected,live,entering);
+    else usageface::draw(m, now, epoch, net.connected, entering);
     return;
 #endif
     // Wi-Fi lost after the time is known: Claude's state is stale -> grey clock with a "no Wi-Fi" card.

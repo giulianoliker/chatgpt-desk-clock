@@ -86,10 +86,21 @@ static void handleEvent() {
     ok();
 }
 
+static uint32_t lastBridgeMs;
+static bool bridgeSeen;
+bool bridgeLive(uint32_t now) {
+    if (bridgeSeen && now-lastBridgeMs >= 60000u*deviceWeatherDelay()) bridgeSeen=false;
+    return bridgeSeen;
+}
+
 static void handleLimits() {
     if (!authorized()) return;
     JsonDocument doc;
     if (!parseBody(doc)) return;
+    if (doc["h5"].is<JsonObject>() || (doc["heartbeat"] | false)) {
+        lastBridgeMs=millis();
+        bridgeSeen=true;
+    }
     if (doc["h5"].is<JsonObject>())  // API-key users have no limits, only the context
         mdl->onLimits(doc["h5"]["pct"] | 0, doc["h5"]["resets_at"] | 0u, doc["d7"]["pct"] | 0, doc["d7"]["resets_at"] | 0u,
                       millis());
@@ -107,7 +118,8 @@ static void handleStatus() {
     doc["fw"] = FW_VERSION;
 #ifdef CHATGPT_ULTRA
     doc["target"] = "chatgpt-ultra";
-    doc["display"] = "chatgpt-faces-v10";
+    doc["display"] = "chatgpt-faces-v17";
+    doc["bridge"] = bridgeLive(millis());
     doc["freeSketch"] = ESP.getFreeSketchSpace();
 #endif
     doc["ip"] = WiFi.localIP().toString();
@@ -163,7 +175,7 @@ static void handleStatus() {
     {
         uint32_t now = millis();
         const Info &in = infoState();
-        doc["weather"] = !*deviceOwm() ? "off" : in.hasWeather(now) ? String(weatherText(in.weatherNow()).c_str()) : String("waiting");
+        doc["weather"] = !weatherEnabled() || !*deviceOwm() ? "off" : in.hasWeather(now) ? String(weatherText(in.weatherNow()).c_str()) : String("waiting");
         doc["alerts"] = *deviceRegion() ? deviceRegion() : "off";  // region name, never the key
         static const char *const LV[] = {"none", "alert", "drone", "missile", "threat", "partial"};
         doc["alert"] = LV[int(in.alert(now))];
@@ -254,7 +266,7 @@ static void handleSettings() {  // {"tz": "<POSIX TZ>", "birthday": "MM-DD" | ""
     }
     // weather / alerts: "" switches the source off
     struct F { const char *key; bool (*set)(const String &); } fields[] = {
-        {"owm", deviceSetOwm}, {"loc", deviceSetLoc}, {"region", deviceSetRegion}};
+        {"owm", deviceSetOwm}, {"loc", deviceSetLoc}, {"city", setWeatherCity}, {"wxEnabled", setWeatherEnabled}, {"region", deviceSetRegion}};
     for (const F &f : fields) {
         if (!doc[f.key].is<const char *>()) continue;
         if (!f.set(doc[f.key].as<const char *>())) {
@@ -265,6 +277,7 @@ static void handleSettings() {  // {"tz": "<POSIX TZ>", "birthday": "MM-DD" | ""
         fetchSoon();
     }
     struct P { const char *key; bool (*set)(const String &); } prefs[] = {
+        {"weatherDelay", deviceSetWeatherDelay},
         {"night", deviceSetNight}, {"bright", deviceSetBright}, {"palette", deviceSetPalette}, {"face", deviceSetFace}, {"pin", deviceSetPin},
         {"anim", deviceSetAnim}, {"atok", deviceSetAlertsToken}};
     for (const P &f : prefs) {

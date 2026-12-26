@@ -7,6 +7,8 @@
 #include <time.h>
 
 static Info info;
+static WeatherRange outlook;
+const WeatherRange &weatherRange() { return outlook; }
 static uint32_t nextWx = 10000, nextAlert = 5000, nextFc = 20000;  // first fetch a few seconds after boot
 static const uint32_t WX_EVERY = 15u * 60000u, WX_RETRY = 5u * 60000u, ALERT_EVERY = 30000, ALERT_RETRY = 60000,
                       FC_EVERY = 60u * 60000u, FC_RETRY = 10u * 60000u;
@@ -18,6 +20,9 @@ Info &infoState() { return info; }
 
 void fetchSoon() {  // settings changed; 3 s later: claude-clock has just asked the same source (limit 2 req/s per address)
     uint32_t now = millis();
+    diag.weatherAt=0; diag.wxCode=0; diag.city="";
+    info.clearWeather();
+    outlook = WeatherRange{};
     nextWx = nextAlert = now + 3000;
     nextFc = now + 6000;
 }
@@ -38,13 +43,22 @@ static void fetchWeather(uint32_t now) {
     if (code == 200) {
         String body = http.getString();  // ~500 bytes
         WeatherNow w;
-        if (parseOwm(body.c_str(), w)) { info.onWeather(w, now); ok = true; }
+        if (parseOwm(body.c_str(), w)) {
+            info.onWeather(w, now); ok=true; diag.weatherAt=now;
+            JsonDocument filter, data;
+            filter["name"]=true; filter["sys"]["country"]=true;
+            if (!deserializeJson(data,body,DeserializationOption::Filter(filter))) {
+                diag.city=data["name"] | "";
+                const char *cc=data["sys"]["country"] | "";
+                if (diag.city.length() && *cc) diag.city+=String(", ")+cc;
+            }
+        } else diag.wxCode=-2;
     }
     http.end();
     nextWx = now + (ok ? WX_EVERY : WX_RETRY);
 }
 
-// Next 12 h (4 steps of 3 h): the first step with rain / snow / a storm -> "rain at 18:00" on the weather card.
+// Next 24 h (8 steps of 3 h): the first step with rain / snow / a storm -> "rain at 18:00" on the weather card.
 static void fetchForecast(uint32_t now) {
     String loc = deviceLoc();
     int c = loc.indexOf(',');
@@ -52,17 +66,27 @@ static void fetchForecast(uint32_t now) {
     HTTPClient http;
     http.setTimeout(TIMEOUT_MS);
     http.useHTTP10(true);  // no chunked answer: the stream goes straight into the JSON parser
-    String url = String("http://api.openweathermap.org/data/2.5/forecast?units=metric&cnt=4&lat=") + loc.substring(0, c) +
+    String url = String("http://api.openweathermap.org/data/2.5/forecast?units=metric&cnt=8&lat=") + loc.substring(0, c) +
                  "&lon=" + loc.substring(c + 1) + "&appid=" + deviceOwm();
     bool ok = false;
     int code = http.begin(cl, url) ? http.GET() : -1;
     diag.fcCode = code;
     if (code == 200) {
         JsonDocument filter;  // keep only the step times and weather ids (~2.5 KB answer -> ~200 bytes)
+        filter["list"][0]["main"]["temp"] = true;
         filter["list"][0]["dt"] = true;
         filter["list"][0]["weather"][0]["id"] = true;
         JsonDocument doc;
         if (!deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter))) {
+            int low=200, high=-200, count=0;
+            for (JsonObject step : doc["list"].as<JsonArray>()) {
+                if (!step["main"]["temp"].is<float>()) continue;
+                int value = int(roundf(step["main"]["temp"].as<float>()));
+                if (value<low) low=value;
+                if (value>high) high=value;
+                count++;
+            }
+            if (count==8) { outlook.low=low; outlook.high=high; outlook.at=now; }
             Weather kind = Weather::Unknown;
             uint32_t at = 0;
             for (JsonObject step : doc["list"].as<JsonArray>()) {
@@ -126,6 +150,6 @@ void fetchTick(uint32_t now) {
 #ifndef CHATGPT_ULTRA
     if (*deviceRegion() && due(now, nextAlert)) { fetchAlert(now); return; }  // one request per loop
 #endif
-    if (*deviceOwm() && *deviceLoc() && due(now, nextWx)) { fetchWeather(now); return; }
-    if (*deviceOwm() && *deviceLoc() && due(now, nextFc)) fetchForecast(now);
+    if (weatherEnabled() && *deviceOwm() && *deviceLoc() && due(now, nextWx)) { fetchWeather(now); return; }
+    if (weatherEnabled() && *deviceOwm() && *deviceLoc() && due(now, nextFc)) fetchForecast(now);
 }
