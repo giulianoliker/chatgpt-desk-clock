@@ -28,10 +28,21 @@ for name, size, weight, chars in [
     if name == "U_FULL":
         assert width("100") <= 94
     if name == "U_TIMER":
-        assert max(width(f"{h}h {m}m") for h in range(24) for m in range(60)) <= 96
-        assert max(width(f"{d}d {h}h") for d in range(8) for h in range(24)) <= 96
+        # Match Classic's 96 px budget and its compact fallback in usageface.h.
+        advances = {c: round(font.getlength(c)) for c in chars}
+        for minute in range(7 * 24 * 60 + 1):
+            hours = (minute + 59) // 60
+            if minute >= 1440:
+                label = f"{hours // 24}d {hours % 24}h"
+            elif minute >= 60:
+                label = f"{minute // 60}h {minute % 60}m"
+            else:
+                label = f"{minute}m"
+            if sum(advances[c] for c in label) > 96:
+                label = label.replace(" ", "")
+            assert sum(advances[c] for c in label) <= 96, label
     if name == "U_LABEL":
         assert max(width("5-hour"), width("Weekly")) <= 96
     data = build(font, size, chars)
     lines.append("const uint8_t " + name + "[] PROGMEM = {" + ",".join(map(str, data)) + "};")
-Path("firmware/include/ultra_fonts.h").write_text("\n".join(lines) + "\n")
+Path(sys.argv[2] if len(sys.argv) > 2 else "firmware/include/ultra_fonts.h").write_text("\n".join(lines) + "\n")

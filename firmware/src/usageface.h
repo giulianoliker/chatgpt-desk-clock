@@ -68,6 +68,9 @@ static void column(int index, const Limit &limit, bool hasLimits, bool fresh, ui
     }
     if (force || timers[index] != timer) {
         timers[index] = timer;
+        // Keep the spaced label in the cache. Only compact the Classic rendering.
+        if (fresh && timed && !expired && textWidth(U_TIMER, timer) > 96)
+            timer.replace(" ", "");
         tft.fillRect(left, 110, 97, 36, bg);
         text(fresh && timed && !expired ? U_TIMER : U_STATUS, timer, edge, 136, TFT_WHITE, bg, align, false);
     }
