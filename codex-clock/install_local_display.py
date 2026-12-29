@@ -21,11 +21,12 @@ def status():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sha256", required=True)
+    parser.add_argument("--image", type=Path, default=IMAGE)
     global HOST
     parser.add_argument("--host", type=lan_address, required=True)
     args = parser.parse_args()
     HOST = args.host
-    image = IMAGE.read_bytes()
+    image = args.image.read_bytes()
     if b"chatgpt-faces-v17" not in image:
         raise ValueError("Missing v17 display marker")
     if hashlib.sha256(image).hexdigest() != args.sha256.lower():
@@ -56,7 +57,7 @@ def main():
                 return
         except (OSError, ValueError, http.client.HTTPException):
             continue
-    print("Update could not be confirmed. Check the clock screen and network; do not repeat the upload yet.")
+    raise SystemExit("Update could not be confirmed. Check the clock screen and network; do not repeat the upload yet.")
 
 
 if __name__ == "__main__":

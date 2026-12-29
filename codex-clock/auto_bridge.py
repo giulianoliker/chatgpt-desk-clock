@@ -134,7 +134,7 @@ def setup():
     if result.returncode:
         raise RuntimeError("Could not create startup task: " + (result.stderr or result.stdout).strip())
     print("Pairing saved and startup task created. The bridge will start when you sign in.")
-    print("To start it now, stop the existing bridge with Ctrl+C, then run:")
+    print("For manual setup, start the task with:")
     print('schtasks /Run /TN "ChatGPT Desk Clock Bridge"')
 
 

@@ -4,9 +4,15 @@
 
 *Classic, Arcade and Weather on the same 240 x 240 display. Illustrative render with sample readings.*
 
-See your ChatGPT account’s **Codex five-hour and weekly usage** on a small ESP8266 weather clock. The Windows bridge reads the limits through the installed OpenAI desktop app server. It needs Python 3.10+ and a signed-in desktop app with Codex support. No Claude account or API key is required.
+See your ChatGPT account's **Codex five-hour and weekly usage** on a small ESP8266 weather clock. The Windows bridge reads the limits through the installed OpenAI desktop app server. It needs Python 3.10+ and a signed-in desktop app with Codex support. No Claude account or API key is required.
 
 This is an unofficial fork of [Claude Code Desk Clock by BolgarMaxym97](https://github.com/BolgarMaxym97/claude-code-desk-clock). The original project provides the firmware, hardware documentation, animations, pairing protocol and Go host. This fork adds a separate [Windows bridge](codex-clock/) for ChatGPT. The Ultra build replaces the original mascot dashboard with a dedicated usage display. The upstream clock build remains available.
+
+## Install v17 on SmallTV-Ultra
+
+[Download releases](https://github.com/giulianoliker/chatgpt-desk-clock/releases) | [Step-by-step installation](START-HERE.md) | [Windows bridge guide](codex-clock/README.md)
+
+Choose **ChatGPT-Desk-Clock-v17.zip** under Assets when available. Extract it to a permanent folder. New users should read **START-HERE.md** before flashing. Already running custom Ultra firmware? Double-click **Setup-Clock.cmd** and choose **2** to upgrade, then **1** to pair and run at sign-in. On v17 go straight to **1**.
 
 ## Try it on Windows
 
@@ -21,7 +27,7 @@ Compare both remaining percentages with the desktop usage indicator. These are C
 
 ## GeekMagic SmallTV-Ultra with stock firmware
 
-A 240 × 240 JPEG usage card has been displayed on Ultra-V9.0.54 with the factory firmware. No firmware installation or Claude account is needed. From the codex-clock folder in Windows PowerShell, run
+A 240 x 240 JPEG usage card has been displayed on Ultra-V9.0.54 with the factory firmware. No firmware installation or Claude account is needed. From the codex-clock folder in Windows PowerShell, run
 
 ```powershell
 $clock = Read-Host "Clock LAN IPv4 address"
@@ -54,7 +60,7 @@ In **Weather**, select **Enabled**, enter an OpenWeather API key, find a city or
 
 **Privacy:** Use a trusted or isolated network. Local pairing, updates and OpenWeather requests use unencrypted HTTP. The weather service receives the key and location. The clock stores credentials in flash. Keep its web interface off the public internet.
 
-### Upgrade an existing custom Ultra
+### Developer upgrade from source
 
 From the repository root on Windows with Python and PlatformIO installed, run the following. This is **only for clocks already running this fork's custom firmware**. Keep the clock powered and enter its pairing code when prompted.
 
@@ -81,10 +87,10 @@ python clock.py --live --host $clock
 
 Type the code displayed on the device into the terminal. The bridge keeps the pairing token in memory until exit. It sends percentages **used** and reset times to the firmware so its warning thresholds work. The terminal shows percentages **remaining**. Add `--activity` to forward basic local task events.
 
-**Status** — Account reading has worked on Windows. Automated tests cover the conversion and simulated delivery. Pairing with the upstream firmware still needs hardware verification. See [setup, privacy and troubleshooting](codex-clock/README.md).
+**Status** - Account reading has worked on Windows. Automated tests cover the conversion and simulated delivery. Pairing with the upstream firmware still needs hardware verification. See [setup, privacy and troubleshooting](codex-clock/README.md).
 
 ## Development and credits
 
 Run `python -m unittest discover -s codex-clock` from the root. See [firmware development and HTTP API](docs/DEVELOPMENT.md). The inherited Go host, installers and [Ukrainian guide](README.uk.md) target Claude Code.
 
-[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md). This project is independent of OpenAI and Anthropic.
+[MIT license](LICENSE) � [Third-party notices](THIRD_PARTY_NOTICES.md). This project is independent of OpenAI and Anthropic.

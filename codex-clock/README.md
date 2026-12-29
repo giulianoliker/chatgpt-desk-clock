@@ -1,5 +1,7 @@
 # Windows bridge
 
+**Recommended:** Follow [START-HERE.md](../START-HERE.md). Double-click Setup-Clock.cmd in the extracted release and choose 1 to pair and enable sign-in startup. Use 4 to restart. The commands below are the manual alternative.
+
 Use Python 3.10 or later. No pip packages are needed. Run commands here from the codex-clock folder.
 
 | Command | Behaviour |
@@ -14,7 +16,7 @@ Use Python 3.10 or later. No pip packages are needed. Run commands here from the
 
 The bridge starts the installed OpenAI.Codex package's app server and requests `account/rateLimits/read` over standard input and output. The server handles sign-in. The bridge selects the Codex limits, validates the 300-minute and 10,080-minute windows, and discards other account fields. If a reading fails, it skips that update. The display may retain a previous reading.
 
-Only live mode contacts the clock. Pairing and updates use plain HTTP. Use a trusted private network and never expose the device to the internet. The clock receives pairing data, usage percentages and reset timestamps. The bridge does not write credentials or usage history to disk. Desktop software may maintain its own local state.
+Live mode and the scheduled bridge contact the clock. Pairing and updates use plain HTTP. Use a trusted private network and never expose the device to the internet. The clock receives pairing data, usage percentages and reset timestamps. Manual live mode keeps its token in memory. Scheduled mode saves a Windows-protected token. Desktop software may maintain its own local state.
 
 Optional activity mode reads new entries from the 20 most recently modified local Codex session logs under `~/.codex/sessions`. It maps task starts, tool calls, completions and cancellations to firmware events. Each event uses a random session identifier, a fixed project label, a timestamp and, where applicable, a generic tool category. Prompts, file paths, tool arguments and replies stay off the clock. Rapid events may be combined. Sessions without local logs are invisible.
 
@@ -22,7 +24,7 @@ Optional activity mode reads new entries from the 20 most recently modified loca
 
 - If account reading fails, open the desktop app, check the active account and confirm it shows both usage windows. The bundled interface can change with desktop updates.
 - If pairing fails, check the clock's /status page, firmware and LAN address. Restart the bridge to obtain a new pairing code. Do not share pairing codes, tokens or account logs in issues.
-- Keep the terminal open during use. The bridge installs no background service.
+- Keep the terminal open for manual live mode only.
 
 ## Windows sign-in startup
 
